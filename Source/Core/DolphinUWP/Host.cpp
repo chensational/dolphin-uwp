@@ -203,6 +203,24 @@ void Host_TitleChanged()
   DolphinUWP::HostState::NotifyTitleChanged();
 }
 
+// slippi change: window and replay-player controls, which an Xbox app does not have
+void Host_LowerWindow()
+{
+}
+
+void Host_Exit()
+{
+}
+
+void Host_PlaybackSeek()
+{
+}
+
+void Host_Fullscreen()
+{
+}
+// slippi change: end
+
 void Host_UpdateDiscordClientID(const std::string&)
 {
 }
