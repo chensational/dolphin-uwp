@@ -27,7 +27,7 @@
 #include "Core/Slippi/SlippiPad.h"
 #include "InputCommon/GCPadStatus.h"
 
-#ifdef _WIN32
+#if defined(_WIN32) && !defined(DOLPHIN_UWP)
 #include <Qos2.h>
 #endif
 
@@ -364,7 +364,7 @@ private:
 
   bool m_is_connected = false;
 
-#ifdef _WIN32
+#if defined(_WIN32) && !defined(DOLPHIN_UWP)
   HANDLE m_qos_handle;
   QOS_FLOWID m_qos_flow_id;
 #endif

@@ -13,6 +13,7 @@
 #include "Common/ENet.h"
 #include "Common/Logging/Log.h"
 #include "Common/MsgHandler.h"
+#include "Common/QoSSession.h"
 #include "Common/Timer.h"
 #include "Core/Config/GraphicsSettings.h"
 #include "Core/Config/NetplaySettings.h"
@@ -96,7 +97,7 @@ SlippiNetplayClient::~SlippiNetplayClient()
 SlippiNetplayClient::SlippiNetplayClient(std::vector<std::string> addrs, std::vector<u16> ports,
                                          const u8 remote_player_count, const u16 local_port,
                                          bool is_decider, u8 player_idx)
-#ifdef _WIN32
+#if defined(_WIN32) && !defined(DOLPHIN_UWP)
     : m_qos_handle(nullptr), m_qos_flow_id(0)
 #endif
 {
@@ -1164,7 +1165,16 @@ void SlippiNetplayClient::ThreadFunc()
   }
 
   bool qos_success = false;
-#ifdef _WIN32
+#ifdef DOLPHIN_UWP
+  // Qos2.h is limited to desktop builds; QoSSession binds the functions at runtime.
+  std::vector<Common::QoSSession> qos_sessions;
+  for (ENetPeer* const peer : m_server)
+  {
+    // QoSSession shifts the value right by 3, which gives the 0x2e the desktop build uses
+    qos_sessions.emplace_back(peer, 0x2e << 3);
+    qos_success |= qos_sessions.back().Successful();
+  }
+#elif defined(_WIN32)
   QOS_VERSION ver = {1, 0};
 
   if (QOSCreateHandle(&ver, &m_qos_handle))
@@ -1373,7 +1383,9 @@ void SlippiNetplayClient::ThreadFunc()
     }
   }
 
-#ifdef _WIN32
+#ifdef DOLPHIN_UWP
+  qos_sessions.clear();
+#elif defined(_WIN32)
   if (m_qos_handle != 0)
   {
     if (m_qos_flow_id != 0)
