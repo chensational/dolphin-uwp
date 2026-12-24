@@ -1,0 +1,27 @@
+Slippi for Xbox - unofficial test build
+
+This is not made or supported by Project Slippi or the Dolphin team.
+Online play is untested. Only play Direct matches with a friend who knows that.
+
+BEFORE YOU START
+  1. Put your Xbox in Developer Mode and open Dev Home on it.
+  2. In Dev Home, open Remote Access Settings. Turn on Xbox Device Portal
+     and set a username and password.
+  3. Have your own Melee disc image ready (NTSC 1.02, an .iso file).
+  4. Log in once with the Slippi Launcher on this computer.
+
+ON WINDOWS
+  1. Right-click the zip and choose Extract All.
+  2. In the new folder, double-click "Install on Windows".
+  3. If Windows shows a blue warning, choose More info, then Run anyway.
+
+ON A MAC
+  1. Double-click the zip to unpack it.
+  2. Open the Terminal app. Type the word bash and a space.
+  3. Drag "Install on Mac" into the Terminal window and press Return.
+
+The installer asks for the address, username and password from Dev Home,
+then does the rest. You can run it again at any time.
+
+It copies your Slippi login file to your Xbox. Anyone who has that file can
+play as you, so never send it to anybody.
