@@ -7,9 +7,11 @@
 
 #include <cstddef>
 #include <functional>
+#include <span>
 #include <string>
 #include <type_traits>
 
+#include "Common/Buffer.h"
 #include "Common/CommonTypes.h"
 
 namespace Core
@@ -102,6 +104,10 @@ void LoadLastSaved(Core::System& system, int i = 1);
 void SaveFirstSaved(Core::System& system);
 void UndoSaveState(Core::System& system);
 void UndoLoadState(Core::System& system);
+
+// slippi change: replay playback seeks with in-memory states
+bool LoadFromBuffer(Core::System& system, std::span<u8> buffer);
+std::size_t SaveToBuffer(Core::System& system, Common::UniqueBuffer<u8>& buffer);
 
 // for calling back into UI code without introducing a dependency on it in core
 using AfterLoadCallbackFunc = std::function<void()>;
