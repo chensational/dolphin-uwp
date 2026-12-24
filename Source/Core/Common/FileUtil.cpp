@@ -1061,7 +1061,9 @@ std::string GetExePath()
 std::string GetHomeDirectory()
 {
   std::string homeDir;
-#ifdef _WIN32
+#ifdef DOLPHIN_UWP
+  // An Xbox app has no Documents folder of its own; callers fall back to the user directory.
+#elif defined(_WIN32)
   wchar_t* path = nullptr;
 
   if (SUCCEEDED(SHGetKnownFolderPath(FOLDERID_Documents, 0, nullptr, &path)))

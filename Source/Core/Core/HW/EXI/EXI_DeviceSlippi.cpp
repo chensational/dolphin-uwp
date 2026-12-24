@@ -532,8 +532,11 @@ void CEXISlippi::createNewFile()
   // in case the config value just gets lost somehow
   if (dir_path.empty())
   {
-    Config::Get(Config::SLIPPI_REPLAY_DIR) = File::GetHomeDirectory() + DIR_SEP + "Slippi";
-    dir_path = Config::Get(Config::SLIPPI_REPLAY_DIR);
+#ifdef DOLPHIN_UWP
+    dir_path = File::GetUserPath(D_SLIPPI_IDX) + "Replays";
+#else
+    dir_path = File::GetHomeDirectory() + DIR_SEP + "Slippi";
+#endif
   }
 
   // Remove a trailing / or \\ if the user managed to have that in their config
@@ -2941,10 +2944,10 @@ bool CEXISlippi::isSlippiChatEnabled()
   {
   case SlippiMatchmaking::DIRECT:
     res =
-        chat_enabled_choice == Slippi::Chat::ON || chat_enabled_choice == Slippi::Chat::DIRECT_ONLY;
+        chat_enabled_choice == Slippi::Chat::On || chat_enabled_choice == Slippi::Chat::DirectOnly;
     break;
   default:
-    res = chat_enabled_choice == Slippi::Chat::ON;
+    res = chat_enabled_choice == Slippi::Chat::On;
     break;
   }
   return res;  // default is enabled

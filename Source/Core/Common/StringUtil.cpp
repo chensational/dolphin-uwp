@@ -802,21 +802,39 @@ std::string CP1252ToUTF8(std::string_view input)
   return WStringToUTF8(CPToUTF16(CODEPAGE_WINDOWS_1252, input));
 }
 
-// SLIPPITODO: can't use string_view because still using deprecated codecvt stuff
-// Unfortunately, there is no good replacement because all text encoding libraries suck.
-// SLIPPITODO: look into MultiByteToWideChar() and WideCharToMultiByte() from <Windows.h>?
 std::u32string UTF8ToUTF32(const std::string& input)
 {
-  std::wstring_convert<std::codecvt_utf8<int32_t>, int32_t> utf32Convert;
-  auto asInt = utf32Convert.from_bytes(input);
-  return std::u32string(reinterpret_cast<char32_t const*>(asInt.data()), asInt.length());
+  const std::wstring utf16 = UTF8ToWString(input);
+  std::u32string result;
+  result.reserve(utf16.size());
+  for (size_t i = 0; i < utf16.size(); ++i)
+  {
+    const char32_t unit = utf16[i];
+    if (IS_HIGH_SURROGATE(unit) && i + 1 < utf16.size() && IS_LOW_SURROGATE(utf16[i + 1]))
+      result.push_back(0x10000 + ((unit - 0xD800) << 10) + (utf16[++i] - 0xDC00));
+    else
+      result.push_back(unit);
+  }
+  return result;
 }
 
 std::string UTF32toUTF8(const std::u32string& input)
 {
-  std::wstring_convert<std::codecvt_utf8<int32_t>, int32_t> utf8Convert;
-  auto p = reinterpret_cast<const int32_t*>(input.data());
-  return utf8Convert.to_bytes(p, p + input.size());
+  std::wstring utf16;
+  utf16.reserve(input.size());
+  for (const char32_t code_point : input)
+  {
+    if (code_point >= 0x10000)
+    {
+      utf16.push_back(static_cast<wchar_t>(0xD800 + ((code_point - 0x10000) >> 10)));
+      utf16.push_back(static_cast<wchar_t>(0xDC00 + ((code_point - 0x10000) & 0x3FF)));
+    }
+    else
+    {
+      utf16.push_back(static_cast<wchar_t>(code_point));
+    }
+  }
+  return WStringToUTF8(utf16);
 }
 
 std::string UTF16BEToUTF8(const char16_t* str, size_t max_size)

@@ -1,4 +1,4 @@
-#include <codecvt>
+#include "Common/StringUtil.h"
 #include <locale>
 #include <string>
 
@@ -582,7 +582,7 @@ std::unique_ptr<SlippiGame> SlippiGame::FromFile(std::string path)
 
 #ifdef _WIN32
   // On Windows, we need to convert paths to std::wstring to deal with UTF-8
-  std::wstring convertedPath = std::wstring_convert<std::codecvt_utf8<wchar_t>>().from_bytes(path);
+  std::wstring convertedPath = UTF8ToWString(path);
   result->file = std::make_unique<std::ifstream>(convertedPath, std::ios::in | std::ios::binary);
 #else
   result->file = std::make_unique<std::ifstream>(path, std::ios::in | std::ios::binary);
