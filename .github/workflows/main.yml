@@ -1,12 +1,8 @@
 name: Builds
 
+# Slippi's desktop builds. Automatic runs are turned off in this fork.
 on:
-  push:
-    branches:
-        - "**"
-  pull_request:
-    branches:
-      - slippi
+  workflow_dispatch:
 
 jobs:
   pre_build:
