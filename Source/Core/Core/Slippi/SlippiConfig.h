@@ -1,5 +1,7 @@
 #pragma once
 
+#include <string>
+
 namespace Melee
 {
 enum class Version
@@ -16,9 +18,9 @@ namespace Slippi
 {
 enum class Chat
 {
-  ON,
-  DIRECT_ONLY,
-  OFF
+  On,  // not ON/OFF: the UWP build ends up with a stray OFF macro
+  DirectOnly,
+  Off
 };
 
 struct Config
