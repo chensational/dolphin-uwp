@@ -366,7 +366,14 @@ void CoreTimingManager::Advance()
     Event evt = m_event_queue.front();
     std::ranges::pop_heap(m_event_queue, std::ranges::greater{});
     m_event_queue.pop_back();
-    evt.type->callback(m_system, evt.userdata, m_globals.global_timer - evt.time);
+
+    // commented out the old setup
+    Throttle(evt.time);
+    if (evt.type != nullptr)  // slippi change
+    {
+      evt.type->callback(m_system, evt.userdata, m_globals.global_timer - evt.time);
+    }
+    // evt.type->callback(m_system, evt.userdata, m_globals.global_timer - evt.time);
   }
 
   m_is_global_timer_sane = false;
@@ -445,7 +452,8 @@ void CoreTimingManager::Throttle(const s64 target_cycle)
   // Make sure we don't get too far ahead of proper timing though,
   //  otherwise the emulator unreasonably speeds through loading screens that don't have XFB copies,
   //  making audio sound terrible.
-  const bool skip_throttle = already_throttled && m_config_rush_frame_presentation &&
+  const bool skip_throttle = already_throttled &&
+                             (m_config_rush_frame_presentation || g_ActiveConfig.bImmediateXFB) &&
                              ((GetTargetHostTime(target_cycle) - time) < m_max_throttle_skip_time);
   if (skip_throttle)
     return;

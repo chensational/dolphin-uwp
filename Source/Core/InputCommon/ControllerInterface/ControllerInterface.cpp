@@ -41,6 +41,7 @@
 #endif
 
 ControllerInterface g_controller_interface;
+extern bool g_need_input_for_frame;  // From EXI_DeviceSlippi.cpp
 
 // We need to save which input channel we are in by thread, so we can access the correct input
 // update values in different threads by input channel. We start from InputChannel::Host on all
@@ -359,6 +360,9 @@ void ControllerInterface::UpdateInput()
     }
 
     tls_is_updating_devices = false;
+
+    // All needed inputs have been read.
+    g_need_input_for_frame = false;
   }
 
   if (devices_to_remove.size() > 0)

@@ -204,6 +204,15 @@ const std::vector<std::unique_ptr<VideoBackendBase>>& VideoBackendBase::GetAvail
   static auto s_available_backends = [] {
     std::vector<std::unique_ptr<VideoBackendBase>> backends;
 
+// Mainline prefers 
+//   - Windows: D3D11 > D3D12 > OGL > Vulkan > SW > Null
+//   - macOS: Metal > Vulkan > OGL > SW > Null
+//   - Linux: OGL > Vulkan > SW > Null
+// Slippi will instead prefer
+//   - Windows: D3D11 > D3D12 > Vulkan > OGL > SW > Null
+//   - macOS: Metal > Vulkan > OGL > SW > Null
+//   - Linux: Vulkan > OGL > SW > Null
+// SLIPPITODO: Check what works best in practice for each OS
 #ifdef _WIN32
     backends.push_back(std::make_unique<DX11::VideoBackend>());
     backends.push_back(std::make_unique<DX12::VideoBackend>());
@@ -224,6 +233,7 @@ const std::vector<std::unique_ptr<VideoBackendBase>>& VideoBackendBase::GetAvail
     backends.emplace(backends.begin(), std::make_unique<Metal::VideoBackend>());
 #endif
 #ifdef HAS_OPENGL
+    backends.push_back(std::make_unique<OGL::VideoBackend>()); // slippi change: move opengl after vulkan
     backends.push_back(std::make_unique<SW::VideoSoftware>());
 #endif
     backends.push_back(std::make_unique<Null::VideoBackend>());
@@ -272,6 +282,9 @@ void VideoBackendBase::PopulateBackendInfo(const WindowSystemInfo& wsi)
 
 void VideoBackendBase::DoState(PointerWrap& p)
 {
+#ifdef IS_PLAYBACK
+  VideoCommon_DoState(p);
+#else
   auto& system = Core::System::GetInstance();
   if (!system.IsDualCoreMode())
   {
@@ -284,6 +297,7 @@ void VideoBackendBase::DoState(PointerWrap& p)
   // Let the GPU thread sleep after loading the state, so we're not spinning if paused after loading
   // a state. The next GP burst will wake it up again.
   system.GetFifo().GpuMaySleep();
+#endif
 }
 
 bool VideoBackendBase::InitializeShared(std::unique_ptr<AbstractGfx> gfx,

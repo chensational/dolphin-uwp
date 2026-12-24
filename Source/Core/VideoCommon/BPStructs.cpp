@@ -328,6 +328,13 @@ static void BPWritten(PixelShaderManager& pixel_shader_manager, XFStateManager& 
       }
       else
       {
+        // slippi change: temp hack to get lag reduction code working
+        if (destAddr == 0x0)
+        {
+          destAddr = 0x4f0c00;
+          framebuffer_copy_data.dest_address = destAddr;
+        }
+
         // We should be able to get away with deactivating the current bbox tracking
         // here. Not sure if there's a better spot to put this.
         // the number of lines copied is determined by the y scale * source efb height

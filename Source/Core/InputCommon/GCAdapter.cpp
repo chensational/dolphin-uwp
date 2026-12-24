@@ -13,11 +13,16 @@
 
 #include <array>
 #include <chrono>
+#include <atomic>
 #include <mutex>
 #include <optional>
 #include <utility>
 
 using namespace std::chrono_literals;
+
+#ifdef _WIN32
+#include <Windows.h>
+#endif
 
 #if GCADAPTER_USE_LIBUSB_IMPLEMENTATION
 #include <libusb.h>
@@ -103,7 +108,7 @@ enum class ControllerType : u8
 
 static std::array<u8, SerialInterface::MAX_SI_CHANNELS> s_controller_rumble;
 
-constexpr size_t CONTROLLER_INPUT_PAYLOAD_EXPECTED_SIZE = 37;
+constexpr size_t CONTROLLER_INPUT_PAYLOAD_EXPECTED_SIZE = ADAPTER_PAYLOAD_SIZE;
 #if GCADAPTER_USE_LIBUSB_IMPLEMENTATION
 constexpr size_t CONTROLLER_OUTPUT_INIT_PAYLOAD_SIZE = 1;
 #endif
@@ -171,10 +176,27 @@ static std::array<std::atomic_bool, SerialInterface::MAX_SI_CHANNELS> s_config_r
 
 static std::atomic<double> s_adapter_poll_rate{};
 
+// slippi change: for poll rate display
+static u64 s_consecutive_slow_transfers = 0;
+static double s_read_rate = 0.0;
+// slippi change: for poll rate display
+
+// slippi change: input suggestions
+// The reads the game itself makes of each port. Each stored report is stamped with these, so callers
+// can tell whether a game poll came before or after it. Only access with s_read_mutex held!
+static std::array<u64, SerialInterface::MAX_SI_CHANNELS> s_game_poll_counts{};
+static std::atomic<ReportCallback> s_report_callback{nullptr};
+// slippi change: input suggestions
+
 static void ReadThreadFunc()
 {
   Common::SetCurrentThreadName("GCAdapter Read Thread");
   NOTICE_LOG_FMT(CONTROLLERINTERFACE, "GCAdapter read thread started");
+
+#ifdef _WIN32
+  // slippi change: wake as soon as a transfer completes, even when the CPU is busy
+  SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_TIME_CRITICAL);
+#endif
 
 #if GCADAPTER_USE_ANDROID_IMPLEMENTATION
   bool first_read = true;
@@ -212,6 +234,9 @@ static void ReadThreadFunc()
   // Reset rumble once on initial reading
   ResetRumble();
 
+  // slippi change: for poll rate display
+  s_read_rate = 0.0;
+
   // Measure poll rate for display in UI.
   constexpr int POLL_RATE_MEASUREMENT_SAMPLE_COUNT = 50;
   auto poll_rate_measurement_start_time = Clock::now();
@@ -225,9 +250,32 @@ static void ReadThreadFunc()
     std::array<u8, CONTROLLER_INPUT_PAYLOAD_EXPECTED_SIZE> input_buffer;
 
     int payload_size = 0;
+
+    // slippi change: for poll rate display
+    std::chrono::high_resolution_clock::time_point start =
+        std::chrono::high_resolution_clock::now();
     int transfer_return_code =
         libusb_interrupt_transfer(s_handle, s_endpoint_in, input_buffer.data(),
-                                  int(input_buffer.size()), &payload_size, USB_TIMEOUT_MS);
+                                          int(input_buffer.size()), &payload_size, USB_TIMEOUT_MS);
+
+    // slippi change: for poll rate display
+    std::chrono::high_resolution_clock::time_point now = std::chrono::high_resolution_clock::now();
+
+    double elapsed_ms =
+        std::chrono::duration_cast<std::chrono::nanoseconds>(now - start).count() / 1000000.0;
+
+    if (elapsed_ms > 15.0)
+    {
+      s_consecutive_slow_transfers++;
+    }
+    else
+    {
+      s_consecutive_slow_transfers = 0;
+    }
+
+    s_read_rate = elapsed_ms;
+    // slippi change: for poll rate display
+
     if (transfer_return_code == LIBUSB_SUCCESS)
     {
       ProcessInputPayload(input_buffer.data(), payload_size);
@@ -310,6 +358,11 @@ static void WriteThreadFunc()
 {
   Common::SetCurrentThreadName("GCAdapter Write Thread");
   NOTICE_LOG_FMT(CONTROLLERINTERFACE, "GCAdapter write thread started");
+
+#ifdef _WIN32
+  // slippi change: wake as soon as a transfer completes, even when the CPU is busy
+  SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_TIME_CRITICAL);
+#endif
 
 #if GCADAPTER_USE_LIBUSB_IMPLEMENTATION
   int size = 0;
@@ -573,6 +626,18 @@ void Init()
   RefreshConfig();
 }
 
+// slippi change: for poll rate display
+bool IsReadingAtReducedRate()
+{
+  return s_consecutive_slow_transfers > 80;
+}
+
+double ReadRate()
+{
+  return s_read_rate;
+}
+// slippi change: for poll rate display
+
 static void Setup()
 {
 #if GCADAPTER_USE_LIBUSB_IMPLEMENTATION
@@ -831,7 +896,7 @@ static void Reset()
   NOTICE_LOG_FMT(CONTROLLERINTERFACE, "GC Adapter detached");
 }
 
-GCPadStatus Input(int chan)
+GCPadStatus Input(int chan, bool is_game_poll)
 {
   if (!s_is_adapter_wanted.load(std::memory_order_relaxed))
     return {};
@@ -845,6 +910,10 @@ GCPadStatus Input(int chan)
 #endif
 
   std::lock_guard lk(s_read_mutex);
+
+  // slippi change: input suggestions
+  if (is_game_poll)
+    s_game_poll_counts[chan]++;
 
   auto& pad_state = s_port_states[chan];
 
@@ -872,6 +941,10 @@ static ControllerType IdentifyControllerType(u8 data)
 
 void ProcessInputPayload(const u8* data, std::size_t size)
 {
+  // slippi change: input suggestions
+  AdapterReport report;
+  ReportCallback report_callback = nullptr;
+
   if (size != CONTROLLER_INPUT_PAYLOAD_EXPECTED_SIZE
 #if GCADAPTER_USE_LIBUSB_IMPLEMENTATION
       || data[0] != LIBUSB_DT_HID
@@ -956,8 +1029,35 @@ void ProcessInputPayload(const u8* data, std::size_t size)
       pad_state.controller_type = type;
       pad_state.status = pad;
     }
+
+    // slippi change: input suggestions. Stamped under the same lock the game's polls take, so the
+    // counts say exactly which polls happened before this report was stored
+    report_callback = s_report_callback.load();
+    if (report_callback)
+    {
+      std::copy(s_game_poll_counts.begin(), s_game_poll_counts.end(), report.game_poll_counts);
+      std::copy(data, data + size, report.payload);
+    }
   }
+
+  // slippi change: input suggestions. Called outside the lock so the game's reads are never held up
+  // by the callback
+  if (report_callback)
+    report_callback(report);
 }
+
+// slippi change: input suggestions
+void SetReportCallback(ReportCallback callback)
+{
+  s_report_callback.store(callback);
+}
+
+u64 GetGamePollCount(int chan)
+{
+  std::lock_guard lk(s_read_mutex);
+  return s_game_poll_counts[chan];
+}
+// slippi change: input suggestions
 
 bool DeviceConnected(int chan)
 {

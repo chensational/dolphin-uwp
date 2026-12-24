@@ -23,7 +23,7 @@ void SetAdapterCallback(std::function<void(void)>)
 {
 }
 
-GCPadStatus Input(int)
+GCPadStatus Input(int, bool)
 {
   return {};
 }
@@ -52,4 +52,25 @@ double GetCurrentPollRate()
 {
   return 0.0;
 }
+
+// slippi change: there is no adapter access on Xbox
+bool IsReadingAtReducedRate()
+{
+  return false;
+}
+
+double ReadRate()
+{
+  return 0.0;
+}
+
+void SetReportCallback(ReportCallback)
+{
+}
+
+u64 GetGamePollCount(int)
+{
+  return 0;
+}
+// slippi change: end
 }  // namespace GCAdapter

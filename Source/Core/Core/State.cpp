@@ -47,6 +47,7 @@
 #include "Core/Movie.h"
 #include "Core/NetPlayProto.h"
 #include "Core/PowerPC/PowerPC.h"
+#include "Core/Slippi/SlippiNetplay.h"
 #include "Core/System.h"
 
 #include "UICommon/UICommon.h"
@@ -169,6 +170,7 @@ static void DoState(Core::System& system, PointerWrap& p)
     return;
   }
 
+  // SLIPPITODO: David disabled this for some reason, should check why
   // Movie must be done before the video backend, because the window is redrawn in the video backend
   // state load, and the frame number must be up-to-date.
   system.GetMovie().DoState(p);
@@ -212,6 +214,13 @@ static bool CheckIfStateLoadIsAllowed(Core::System& system)
     OSD::AddMessage("Loading savestates is disabled in Netplay to prevent desyncs");
     return false;
   }
+
+  // slippi change
+  if (IsOnline())
+  {
+    return false;
+  }
+  // slippi change: end
 
   if (AchievementManager::GetInstance().IsHardcoreModeActive())
   {

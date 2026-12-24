@@ -35,6 +35,20 @@ if (WIN32 AND ENABLE_AUTOUPDATE)
   add_subdirectory(WinUpdater)
 endif()
 
+# slippi change: Build SlippiRustExtensions for DolphinQt and DolphinNoGui
+#
+#set(RUST_FEATURES "")
+#if(DIS_PLAYBACK)
+#    set(RUST_FEATURES "playback")
+#endif()
+
+# Only import the ffi crate. Without CRATES, Corrosion builds every binary in the workspace (e.g.
+# the slippi-hsd dev tool) into the runtime output directory, which then gets packaged unsigned.
+if(NOT WINDOWS_STORE)
+  corrosion_import_crate(MANIFEST_PATH ${CMAKE_SOURCE_DIR}/Externals/SlippiRustExtensions/Cargo.toml ${RUST_FEATURES} CRATES slippi_rust_extensions)
+endif()
+# slippi change: end
+
 if (APPLE AND ENABLE_QT)
   set(DOLPHIN_MAC_BUNDLE "${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/Dolphin.app")
 
