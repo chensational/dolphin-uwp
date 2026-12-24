@@ -48,3 +48,22 @@ CMakeLists.txt.user
 .cache/clangd
 # Ignore CMake user presets
 CMakeUserPresets.json
+
+# Never commit these to this fork:
+# game disc images
+*.[iI][sS][oO]
+*.[gG][cC][mM]
+*.[gG][cC][zZ]
+*.[cC][iI][sS][oO]
+*.[rR][vV][zZ]
+*.[wW][iI][aA]
+*.[wW][bB][fF][sS]
+# the Slippi login file
+user.json
+# package signing keys and certificates
+*.pfx
+*.p12
+*.pvk
+*.pem
+*.key
+*.cer
