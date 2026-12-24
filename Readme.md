@@ -1,199 +1,109 @@
-# Dolphin - A GameCube and Wii Emulator
+# Slippi for Xbox (unofficial)
 
-[Homepage](https://dolphin-emu.org/) | [Project Site](https://github.com/dolphin-emu/dolphin) | [Buildbot](https://dolphin.ci/) | [Forums](https://forums.dolphin-emu.org/) | [Wiki](https://wiki.dolphin-emu.org/) | [GitHub Wiki](https://github.com/dolphin-emu/dolphin/wiki) | [Issue Tracker](https://bugs.dolphin-emu.org/projects/emulator/issues) | [Coding Style](https://github.com/dolphin-emu/dolphin/blob/master/Contributing.md) | [Transifex Page](https://app.transifex.com/dolphinemu/dolphin-emu/dashboard/) | [Analytics](https://mon.dolphin-emu.org/)
+Play Super Smash Bros. Melee with [Slippi](https://slippi.gg) on an Xbox in Developer Mode.
 
-Dolphin is an emulator for running GameCube and Wii games on Windows,
-Linux, macOS, and recent Android devices. It's licensed under the terms
-of the GNU General Public License, version 2 or later (GPLv2+).
+> **This is an experimental fan port, not an official Slippi or Dolphin build.** Please don't ask
+> either team for help with it. It is not affiliated with Project Slippi, the Dolphin Emulator
+> Project, Nintendo or Microsoft.
 
-Please read the [FAQ](https://dolphin-emu.org/docs/faq/) before using Dolphin.
+## Does it work?
 
-## System Requirements
+Tested on one Xbox Series X:
 
-### Desktop
+| | |
+|---|---|
+| Starting Melee and reaching the Slippi online menu, logged in | Works |
+| Training match | Works at 60 FPS |
+| **Online matches** | **Not tested yet** |
+| 4-player matches, Xbox Series S, Xbox One | Not tested yet |
 
-* OS
-    * Windows (10 1903 or higher).
-    * Linux.
-    * macOS (11.0 Big Sur or higher).
-    * Unix-like systems other than Linux are not officially supported but might work.
-* Processor
-    * A CPU with SSE2 support.
-    * A modern CPU (3 GHz and Dual Core, not older than 2008) is highly recommended.
-* Graphics
-    * A reasonably modern graphics card (Direct3D 11.1 / OpenGL 3.3).
-    * A graphics card that supports Direct3D 11.1 / OpenGL 4.4 is recommended.
+Until online play is proven, only play Direct matches with a friend who knows you are on a test build.
 
-### Android
+## Before you start
 
-* OS
-    * Android (7.0 Nougat or higher).
-* Processor
-    * A processor with support for 64-bit applications (either ARMv8 or x86-64).
-* Graphics
-    * A graphics processor that supports OpenGL ES 3.0 or higher. Performance varies heavily with [driver quality](https://dolphin-emu.org/blog/2013/09/26/dolphin-emulator-and-opengl-drivers-hall-fameshame/).
-    * A graphics processor that supports standard desktop OpenGL features is recommended for best performance.
+You need:
 
-Dolphin can only be installed on devices that satisfy the above requirements. Attempting to install on an unsupported device will fail and display an error message.
+- An Xbox in [Developer Mode](https://learn.microsoft.com/windows/uwp/xbox-apps/devkit-activation)
+- A Windows PC or a Mac on the same network
+- Your own copy of Melee, NTSC 1.02, as an `.iso` file. No game files are included here.
+- A Slippi account, logged in once with the [Slippi Launcher](https://slippi.gg) on that computer
 
-## Building
+On the Xbox, open Dev Home and select **Remote Access Settings**. Turn on **Xbox Device Portal** and
+set a username and password. Dev Home then shows the address you need, such as
+`https://192.168.1.50:11443`.
 
-You may find building instructions on the appropriate wiki page for your operating system:
+## The easy way: use the installer
 
-* [Windows](https://github.com/dolphin-emu/dolphin/wiki/Building-for-Windows)
-* [Linux](https://github.com/dolphin-emu/dolphin/wiki/Building-for-Linux)
-* [macOS](https://github.com/dolphin-emu/dolphin/wiki/Building-for-macOS)
-* [Android](#android-specific-instructions) <!-- TODO: Create a "Building for Android" wiki page and link it here -->
-* [OpenBSD](https://github.com/dolphin-emu/dolphin/wiki/Building-for-OpenBSD) (unsupported)
+1. Download **Slippi-for-Xbox-Installer.zip** from the [Releases](../../releases) page. If nothing is
+   listed there yet, the first release isn't out.
+2. Unpack it. On Windows, right-click it and choose **Extract All**.
+3. Start it:
+   - **Windows:** double-click **Install on Windows**. If a blue warning appears, choose **More info**,
+     then **Run anyway**.
+   - **Mac:** open Terminal, type `bash` and a space, drag **Install on Mac** into the window, and
+     press Return.
+4. Answer its questions. It installs the app, copies your Slippi login and copies Melee. Copying Melee
+   can take several minutes.
 
-Before building, make sure to pull all submodules:
+You can run it again at any time. It skips an app version or disc image that is already there.
 
-```sh
-git submodule update --init --recursive
-```
+## The manual way
 
-### Android-specific instructions
+1. Download **DolphinSlippiXbox.msix** from the [Releases](../../releases) page, or
+   [build it yourself](Building-Xbox.md).
+2. Open the address from Dev Home in a browser on your computer. Your browser will warn you, because
+   every Xbox makes its own certificate. Continue to the page and sign in.
+3. Under **My games & apps**, choose **Add** and pick the `.msix`.
+4. In **File explorer**, upload your Melee disc image to `DevelopmentFiles\Games\gc`. Create the folders
+   if they aren't there.
+5. Start **Dolphin Slippi** on the Xbox once and close it.
+6. In **File explorer**, open this app's folder under `LocalAppData` and upload your Slippi `user.json`
+   to `LocalState\User\Slippi`. You can find the file on your computer here:
+   - **Windows:** `%APPDATA%\Slippi Launcher\netplay\User\Slippi`
+   - **Mac:** `~/Library/Application Support/com.project-slippi.dolphin/netplay/User/Slippi`
 
-These instructions assume familiarity with Android development. If you do not have an
-Android dev environment set up, see [AndroidSetup.md](AndroidSetup.md).
+**Treat `user.json` like a password.** Anyone who has it can play as you. Never post it or attach it to
+an issue.
 
-If using Android Studio, import the Gradle project located in `./Source/Android`.
+## Tips
 
-Android apps are compiled using a build system called Gradle. Dolphin's native component,
-however, is compiled using CMake. The Gradle script will attempt to run a CMake build
-automatically while building the Java code.
+**Air dodging and wavedashing need the trigger's click.** Xbox triggers have none, so the app clicks at
+a set point. If that feels too deep, open the controller mapping screen and lower **Trigger threshold**
+and **Trigger dead zone**. **A** raises a number and **Y** lowers it. You can also map a bumper to
+**L** or **R**, which clicks at once.
 
-## Uninstalling
+**Slippi's settings have no screen yet.** They are in the `[Slippi]` section of `Dolphin.ini`, in the
+app's `LocalState\User\Config` folder.
 
-On Windows, simply remove the extracted directory, unless it was installed with the NSIS installer,
-in which case you can uninstall Dolphin like any other Windows application.
+## Known gaps
 
-Linux users can run `cat install_manifest.txt | xargs -d '\n' rm` as root from the build directory
-to uninstall Dolphin from their system.
+- You can't log in to Slippi on the Xbox. The login has to come from a computer.
+- There is no replay playback.
+- Dolphin's tuned settings for most other games are left out. For those games, use
+  [dolphin-uwp](https://github.com/danprice142/dolphin-uwp).
+- Only the Xbox version has been built from this code. On a computer, use the
+  [official Slippi](https://slippi.gg).
 
-macOS users can simply delete Dolphin.app to uninstall it.
+## About the code
 
-Additionally, you'll want to remove the global user directory if you don't plan on reinstalling Dolphin.
+This combines [danprice142/dolphin-uwp](https://github.com/danprice142/dolphin-uwp) at `4463b10` with
+[project-slippi/dolphin](https://github.com/project-slippi/dolphin) at `accd20f`
+(4.0.0-mainline-beta.21), plus small changes that make Slippi work inside an Xbox app. See
+[Building-Xbox.md](Building-Xbox.md) to build it.
 
-## Command Line Usage
+## Credits
 
-```
-Usage: Dolphin.exe [options]... [FILE]...
+- [Project Slippi](https://github.com/project-slippi) for rollback netplay and everything that makes
+  Slippi what it is
+- [danprice142](https://github.com/danprice142) and the dolphin-uwp contributors for Dolphin on Xbox
+- The [Dolphin Emulator Project](https://dolphin-emu.org), whose original readme is in
+  [Readme-Dolphin.md](Readme-Dolphin.md)
 
-Options:
-  --version             show program's version number and exit
-  -h, --help            show this help message and exit
-  -u USER, --user=USER  User folder path
-  -m MOVIE, --movie=MOVIE
-                        Play a movie file
-  -e <file>, --exec=<file>
-                        Load the specified file
-  -n <16-character ASCII title ID>, --nand_title=<16-character ASCII title ID>
-                        Launch a NAND title
-  -C <System>.<Section>.<Key>=<Value>, --config=<System>.<Section>.<Key>=<Value>
-                        Set a configuration option
-  -s <file>, --save_state=<file>
-                        Load the initial save state
-  -d, --debugger        Show the debugger pane and additional View menu options
-  -l, --logger          Open the logger
-  -b, --batch           Run Dolphin without the user interface (Requires
-                        --exec or --nand-title)
-  -c, --confirm         Set Confirm on Stop
-  -v VIDEO_BACKEND, --video_backend=VIDEO_BACKEND
-                        Specify a video backend
-  -a AUDIO_EMULATION, --audio_emulation=AUDIO_EMULATION
-                        Choose audio emulation from [HLE|LLE]
-```
+If you enjoy Slippi, please [support the people who make it](https://slippi.gg).
 
-Available DSP emulation engines are HLE (High Level Emulation) and
-LLE (Low Level Emulation). HLE is faster but less accurate whereas
-LLE is slower but close to perfect. Note that LLE has two submodes (Interpreter and Recompiler)
-but they cannot be selected from the command line.
+## Licence
 
-Available video backends are "D3D" and "D3D12" (they are only available on Windows), "OGL", and "Vulkan".
-There's also "Null", which will not render anything, and
-"Software Renderer", which uses the CPU for rendering and
-is intended for debugging purposes only.
-
-## DolphinTool Usage
-```
-usage: dolphin-tool COMMAND -h
-
-commands supported: [convert, verify, header, extract]
-```
-
-```
-Usage: convert [options]... [FILE]...
-
-Options:
-  -h, --help            show this help message and exit
-  -u USER, --user=USER  User folder path, required for temporary processing
-                        files. Will be automatically created if this option is
-                        not set.
-  -i FILE, --input=FILE
-                        Path to disc image FILE.
-  -o FILE, --output=FILE
-                        Path to the destination FILE.
-  -f rvz|iso|gcz|wia, --format=rvz|iso|gcz|wia
-                        Container format to use. Default is RVZ.
-  -s, --scrub           Scrub junk data as part of conversion.
-  -b BLOCK_SIZE, --block_size=BLOCK_SIZE
-                        Block size for GCZ/WIA/RVZ formats, as an integer.
-                        Suggested value for RVZ: 131072 (128 KiB)
-  -c none|zstd|bzip2|lzma|lzma2, --compression=none|zstd|bzip2|lzma|lzma2
-                        Compression method to use when converting to WIA/RVZ.
-                        Suggested value for RVZ: zstd
-  -l COMPRESSION_LEVEL, --compression_level=COMPRESSION_LEVEL
-                        Level of compression for the selected method. Ignored
-                        if 'none'. Suggested value for zstd: 5
-```
-
-```
-Usage: verify [options]...
-
-Options:
-  -h, --help            show this help message and exit
-  -u USER, --user=USER  User folder path, required for temporary processing
-                        files. Will be automatically created if this option is
-                        not set.
-  -i FILE, --input=FILE
-                        Path to input file.
-  -a crc32|md5|sha1|rchash, --algorithm=crc32|md5|sha1|rchash
-                        Optional. Compute and print the digest using the
-                        selected algorithm, then exit.
-```
-
-```
-Usage: header [options]...
-
-Options:
-  -h, --help            show this help message and exit
-  -i FILE, --input=FILE
-                        Path to disc image FILE.
-  -b, --block_size      Optional. Print the block size of GCZ/WIA/RVZ formats,
-then exit.
-  -c, --compression     Optional. Print the compression method of GCZ/WIA/RVZ
-                        formats, then exit.
-  -l, --compression_level
-                        Optional. Print the level of compression for WIA/RVZ
-                        formats, then exit.
-```
-
-```
-Usage: extract [options]...
-
-Options:
-  -h, --help            show this help message and exit
-  -i FILE, --input=FILE
-                        Path to disc image FILE.
-  -o FOLDER, --output=FOLDER
-                        Path to the destination FOLDER.
-  -p PARTITION, --partition=PARTITION
-                        Which specific partition you want to extract.
-  -s SINGLE, --single=SINGLE
-                        Which specific file/directory you want to extract.
-  -l, --list            List all files in volume/partition. Will print the
-                        directory/file specified with --single if defined.
-  -q, --quiet           Mute all messages except for errors.
-  -g, --gameonly        Only extracts the DATA partition.
-```
+Most of Dolphin's code is under the GPL, version 2 or later, and some bundled parts have other
+licences. See [COPYING](COPYING) and [LICENSES](LICENSES). Slippi's Rust library is under the GPL,
+version 2; its licence is in its own folder. If you share a built package, you must also offer the
+exact source it was built from, including the Rust library.
